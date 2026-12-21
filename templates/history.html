@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Analysis history · AI Career Copilot{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">YOUR CAREER WORKSPACE</p><h1>Analysis history</h1><p class="page-subtitle">Your saved resume comparisons, newest first.</p></div>
+    <a class="button button-primary heading-action" href="/dashboard">＋ New analysis</a>
+</section>
+{% if reports %}
+<section class="history-list" aria-label="Saved resume analyses">
+    {% for report in reports %}
+    <article class="panel saved-record-card">
+        <div class="saved-record-icon" aria-hidden="true">▤</div>
+        <div class="saved-record-main">
+            <h2>{{ report.title }}</h2>
+            <p class="saved-record-role">{{ report.role }}</p>
+            <p class="saved-record-date">{{ report.created_at }}</p>
+            <p class="saved-record-status">{{ report.status }}</p>
+        </div>
+        <div class="saved-record-score">{% if report.score is not none %}<strong>{{ report.score }}%</strong><span>skill coverage</span>{% else %}<strong>—</strong><span>no score</span>{% endif %}</div>
+        <a class="button button-secondary" href="{{ url_for('history_detail', report_id=report.id) }}">View Analysis</a>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="panel history-empty"><span class="empty-illustration" aria-hidden="true">▤</span><h2>No analyses saved yet</h2><p>Run your first resume comparison to see the results here.</p><a class="button button-primary" href="/dashboard">Analyze a resume</a></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview History · AI Career Copilot{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">PRACTICE WORKSPACE</p><h1>Mock interview sessions</h1><p class="page-subtitle">Continue an open practice session or review saved results.</p></div>
+    <a class="button button-primary" href="{{ url_for('mock_interview_setup', new=1) }}">Start new interview</a>
+</section>
+{% if interviews %}
+<section class="interview-history-list" aria-label="Saved interview sessions">
+    {% for interview in interviews %}
+    <article class="panel interview-history-card">
+        <div class="interview-history-main">
+            <div class="interview-history-title"><h2>{{ interview.role }}</h2><span class="status-pill {% if interview.finished %}status-complete{% else %}status-progress{% endif %}">{% if interview.finished %}Completed{% else %}In progress{% endif %}</span></div>
+            <p>Started {{ interview.created_display }} · Last activity {{ interview.activity_display }}</p>
+            <p>{{ interview.answered_count }} answered · Question {{ interview.question_number }} of {{ interview.total_questions }}</p>
+            {% if interview.summary %}<p class="interview-history-score">Average practice score: <strong>{{ interview.summary.average_score }}/100</strong></p>{% endif %}
+        </div>
+        <a class="button button-secondary" href="{{ url_for('mock_interview_session', interview_id=interview.id) }}">{% if interview.finished %}View results{% else %}Continue interview{% endif %}</a>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="panel history-empty"><span class="empty-illustration" aria-hidden="true">◷</span><h2>No practice sessions yet</h2><p>Your questions, answers, and feedback will be saved here as you practice.</p><a class="button button-primary" href="{{ url_for('mock_interview_setup', new=1) }}">Start an interview</a></section>
+{% endif %}
+{% endblock %}

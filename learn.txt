@@ -1,0 +1,30 @@
+venv:
+
+all projects = same package
+version conflict and things get break
+A > Flask a
+B > Falsk 3
+using venv
+
+Activate venv: without activation python will use global package and module not found error will come
+
+Requirement: pip install flask sqlalchemy pymysql PyPDF2 openai python-docx
+
+Flask is for making web pages, applications
+sqlalchemy is for database handling
+pymysql is for connecting with tidb
+openai for ai integration
+PyPDF2 to read the resume
+python-docx to read doc file
+
+Steps:
+S1: setup
+S2: setup database connection
+
+db.py
+sqlalchemy : it is python library, we can use python to connecting with database without writing raw sql code
+create engine: connection betn python app and database
+sqlalchemy.orm: No need to write raw sql, we will directly write python code and it will directly contact with database
+declarative_base: Base class which inherit table property
+
+TiDB: cloud database, behaves like mysql, handles large scale database easily, distributed database management system, It can handle resources for 100 and also for 100000 users, highly reliable, no dataloss, if one server fails, the files gets stored on another server, works same as mysql, easy to write.

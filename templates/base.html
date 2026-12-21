@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#164E68">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/career-copilot-icon.svg') }}">
+    <title>{% block title %}AI Career Copilot{% endblock %}</title>
+    <script>
+    (() => {
+        let theme = null;
+        try { theme = localStorage.getItem('career-copilot-theme'); } catch (_) {}
+        if (theme !== 'light' && theme !== 'dark') {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+    })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% if request.endpoint == 'home' %}landing-body{% elif not session.get('user') %}auth-body{% endif %}">
+<div class="app-shell{% if request.endpoint == 'home' %} app-shell-landing{% elif not session.get('user') %} app-shell-auth{% endif %}">
+    <header class="site-header{% if request.endpoint == 'home' %} site-header-landing{% endif %}" data-site-header>
+        <a class="brand" href="{{ url_for('home') }}" aria-label="AI Career Copilot home">
+            <img class="brand-image brand-logo-dark" src="{{ url_for('static', filename='images/career-copilot-logo.svg') }}" alt="AI Career Copilot">
+            <img class="brand-image brand-logo-light" src="{{ url_for('static', filename='images/career-copilot-logo-inverse.svg') }}" alt="" aria-hidden="true">
+        </a>
+        <nav class="top-nav" id="primary-nav" aria-label="Primary navigation">
+            <div class="top-nav-links">
+                <a href="{{ url_for('home') }}" class="top-nav-link{% if request.endpoint == 'home' %} active{% endif %}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
+                <a href="{{ url_for('dashboard') }}" class="top-nav-link{% if request.path == '/dashboard' %} active{% endif %}"{% if request.path == '/dashboard' %} aria-current="page"{% endif %}>Resume Analyzer</a>
+                <a href="{{ url_for('mock_interview_setup') }}" class="top-nav-link{% if request.path.startswith('/mock-interview') %} active{% endif %}"{% if request.path.startswith('/mock-interview') %} aria-current="page"{% endif %}>Mock Interview</a>
+                <a href="{{ url_for('history') }}" class="top-nav-link{% if request.path.startswith('/history') %} active{% endif %}"{% if request.path.startswith('/history') %} aria-current="page"{% endif %}>Analysis History</a>
+                <a href="{{ url_for('home') }}#features" class="top-nav-link">Features</a>
+            </div>
+            <div class="mobile-nav-account">
+                {% if session.get('user') %}
+                    <span class="nav-user" title="{{ session['user'] }}"><span class="nav-user-avatar">{{ session['user'][0]|upper }}</span><span>{{ session['user'].split('@')[0] }}</span></span>
+                    <a class="nav-auth-link" href="{{ url_for('logout') }}">Log out</a>
+                {% else %}
+                    <a class="nav-auth-link" href="{{ url_for('login') }}">Log in</a>
+                    <a class="button button-nav" href="{{ url_for('signup') }}">Sign up</a>
+                {% endif %}
+            </div>
+        </nav>
+        <div class="header-actions">
+            <div class="top-nav-account">
+                {% if session.get('user') %}
+                    <span class="nav-user" title="{{ session['user'] }}"><span class="nav-user-avatar">{{ session['user'][0]|upper }}</span><span>{{ session['user'].split('@')[0] }}</span></span>
+                    <a class="nav-auth-link" href="{{ url_for('logout') }}">Log out</a>
+                {% else %}
+                    <a class="nav-auth-link" href="{{ url_for('login') }}">Log in</a>
+                    <a class="button button-nav" href="{{ url_for('signup') }}">Sign up</a>
+                {% endif %}
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.2 15.2A8.3 8.3 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"/></svg>
+                <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            </button>
+            <button class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+        </div>
+    </header>
+    <main class="page-content{% if not session.get('user') and request.endpoint != 'home' %} auth-page-content{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <div class="footer-brand"><a class="brand" href="{{ url_for('home') }}" aria-label="AI Career Copilot home"><img class="brand-image brand-logo-dark" src="{{ url_for('static', filename='images/career-copilot-logo.svg') }}" alt="AI Career Copilot"><img class="brand-image brand-logo-light" src="{{ url_for('static', filename='images/career-copilot-logo-inverse.svg') }}" alt="" aria-hidden="true"></a><p>Practical resume insights and interview preparation for your next career step.</p></div>
+        <div class="footer-links"><strong>Explore</strong><a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('dashboard') }}">Resume Analyzer</a><a href="{{ url_for('mock_interview_setup') }}">Mock Interview</a><a href="{{ url_for('history') }}">Analysis History</a><a href="{{ url_for('home') }}#features">Features</a></div>
+        <p class="footer-copyright">© {{ current_year }} AI Career Copilot</p>
+        <p class="footer-credit">Career Copilot · Made by Gauri Borse</p>
+    </footer>
+</div>
+{% block scripts %}{% endblock %}
+<script>
+(() => {
+    const themeToggle = document.querySelector('[data-theme-toggle]');
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    const setTheme = (theme, save = true) => {
+        document.documentElement.dataset.theme = theme;
+        const dark = theme === 'dark';
+        if (themeToggle) {
+            themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            themeToggle.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            themeToggle.setAttribute('aria-pressed', String(dark));
+        }
+        if (themeColor) themeColor.setAttribute('content', dark ? '#101820' : '#164E68');
+        if (save) {
+            try { localStorage.setItem('career-copilot-theme', theme); } catch (_) {}
+        }
+    };
+    const storedTheme = (() => { try { return localStorage.getItem('career-copilot-theme'); } catch (_) { return null; } })();
+    const systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    setTheme(storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : systemTheme, false);
+    if (themeToggle) themeToggle.addEventListener('click', () => {
+        setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+    if (window.matchMedia) {
+        const systemPreference = window.matchMedia('(prefers-color-scheme: dark)');
+        const followSystem = (event) => {
+            let hasChoice = false;
+            try { hasChoice = Boolean(localStorage.getItem('career-copilot-theme')); } catch (_) {}
+            if (!hasChoice) setTheme(event.matches ? 'dark' : 'light', false);
+        };
+        if (systemPreference.addEventListener) systemPreference.addEventListener('change', followSystem);
+        else if (systemPreference.addListener) systemPreference.addListener(followSystem);
+    }
+    const header = document.querySelector('[data-site-header]');
+    const toggle = document.querySelector('.mobile-nav-toggle');
+    const nav = document.getElementById('primary-nav');
+    const updateHeader = () => {
+        if (header) header.classList.toggle('is-scrolled', window.scrollY > 14);
+    };
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, {passive: true});
+    if (toggle && nav) {
+        const close = () => { nav.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); };
+        toggle.addEventListener('click', () => {
+            const open = nav.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', String(open));
+        });
+        nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', close));
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    }
+    const revealItems = document.querySelectorAll('[data-reveal]');
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {threshold: 0.12});
+        revealItems.forEach((item) => observer.observe(item));
+    } else {
+        revealItems.forEach((item) => item.classList.add('is-visible'));
+    }
+})();
+document.querySelectorAll('form').forEach((form) => form.addEventListener('submit', (event) => {
+    const button = event.submitter || form.querySelector('[data-loading-button]');
+    if (!button || !button.matches('[data-loading-button]') || button.disabled) return;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Working…';
+    let status = form.querySelector('.submission-status');
+    if (!status) {
+        status = document.createElement('span');
+        status.className = 'submission-status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        form.append(status);
+    }
+    status.textContent = button.dataset.progressText || 'Request in progress. Keep this page open.';
+    status.hidden = false;
+}));
+</script>
+</body>
+</html>

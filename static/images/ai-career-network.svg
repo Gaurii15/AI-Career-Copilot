@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" fill="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0B2838"/>
+      <stop offset=".52" stop-color="#164E68"/>
+      <stop offset="1" stop-color="#102D47"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(740 370 -470 940 1280 430)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#33C7B6" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#33C7B6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="line" x1="700" y1="200" x2="1740" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8AF1DD" stop-opacity=".12"/>
+      <stop offset=".48" stop-color="#6BE0D2" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#A6F4E8" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="1000" y1="355" x2="1510" y2="840" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9FFFF" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#CBFFFF" stop-opacity=".035"/>
+    </linearGradient>
+    <filter id="blur" x="630" y="-60" width="1310" height="1210" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="72"/>
+    </filter>
+    <filter id="soft" x="0" y="0" width="1800" height="1100" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <pattern id="grid" width="62" height="62" patternUnits="userSpaceOnUse">
+      <path d="M62 0H0v62" stroke="#D8FFF6" stroke-opacity=".075"/>
+    </pattern>
+  </defs>
+  <path fill="url(#base)" d="M0 0h1800v1100H0z"/>
+  <path fill="url(#glow)" d="M0 0h1800v1100H0z"/>
+  <path fill="url(#grid)" opacity=".56" d="M0 0h1800v1100H0z"/>
+  <ellipse cx="1360" cy="520" fill="#3CD3C4" fill-opacity=".28" filter="url(#blur)" rx="390" ry="310"/>
+  <g opacity=".72" stroke="url(#line)" stroke-width="1.6">
+    <path d="m778 364 176-112 155 88 162-113 198 107 141-55"/>
+    <path d="m710 563 151-130 158 66 125-159 178 111 184-24"/>
+    <path d="m818 746 147-147 147 10 137-146 185 79 168-143"/>
+    <path d="m1027 938 47-329 147-269 123 445 225-379"/>
+    <path d="m710 563 108 183 209-183 112 156 260-144 94 187"/>
+    <path d="m954 252 65 247 212-246 98 136 136-109"/>
+    <path d="m861 433 166 65 47 111 184-255 125 302 119-326"/>
+  </g>
+  <g fill="#9CF4E5">
+    <circle cx="778" cy="364" r="4"/><circle cx="954" cy="252" r="5"/><circle cx="1109" cy="340" r="4"/>
+    <circle cx="1271" cy="227" r="5"/><circle cx="1469" cy="334" r="4"/><circle cx="1610" cy="279" r="5"/>
+    <circle cx="710" cy="563" r="5"/><circle cx="861" cy="433" r="4"/><circle cx="1019" cy="499" r="5"/>
+    <circle cx="1144" cy="340" r="3"/><circle cx="1322" cy="451" r="5"/><circle cx="1506" cy="427" r="4"/>
+    <circle cx="818" cy="746" r="4"/><circle cx="965" cy="599" r="5"/><circle cx="1112" cy="609" r="4"/>
+    <circle cx="1249" cy="463" r="4"/><circle cx="1434" cy="542" r="5"/><circle cx="1528" cy="729" r="4"/>
+    <circle cx="1027" cy="938" r="4"/><circle cx="1074" cy="609" r="5"/><circle cx="1221" cy="340" r="4"/>
+    <circle cx="1344" cy="785" r="5"/><circle cx="1569" cy="406" r="4"/><circle cx="1737" cy="263" r="4"/>
+  </g>
+  <g fill="#57D9C7" opacity=".42" filter="url(#soft)">
+    <circle cx="1271" cy="227" r="30"/><circle cx="1434" cy="542" r="26"/><circle cx="1074" cy="609" r="28"/>
+  </g>
+  <g transform="translate(1025 350)">
+    <rect width="474" height="356" rx="22" fill="url(#glass)" stroke="#C8FFF4" stroke-opacity=".25"/>
+    <path d="M0 66h474" stroke="#D7FFF8" stroke-opacity=".18"/>
+    <circle cx="28" cy="32" r="5" fill="#61DDCC"/><circle cx="47" cy="32" r="5" fill="#DDFCF6" fill-opacity=".4"/><circle cx="66" cy="32" r="5" fill="#DDFCF6" fill-opacity=".3"/>
+    <text x="31" y="110" fill="#DFFFFA" font-family="Arial,sans-serif" font-size="13" letter-spacing="2">CAREER SIGNALS</text>
+    <text x="31" y="161" fill="#fff" font-family="Arial,sans-serif" font-size="27" font-weight="700">Your next step, in focus</text>
+    <text x="31" y="198" fill="#D4EAE9" font-family="Arial,sans-serif" font-size="15">Skills aligned to opportunity</text>
+    <rect x="31" y="228" width="408" height="1" fill="#DFFFFA" fill-opacity=".18"/>
+    <rect x="31" y="250" width="104" height="33" rx="16" fill="#A5F2E3" fill-opacity=".16" stroke="#9CF4E5" stroke-opacity=".35"/>
+    <text x="49" y="272" fill="#CFFFF5" font-family="Arial,sans-serif" font-size="12">SKILL MATCH</text>
+    <rect x="152" y="250" width="113" height="33" rx="16" fill="#A5F2E3" fill-opacity=".10" stroke="#9CF4E5" stroke-opacity=".25"/>
+    <text x="170" y="272" fill="#CFFFF5" font-family="Arial,sans-serif" font-size="12">INTERVIEW</text>
+    <path d="m31 319 53-16 48 7 54-30 45 10 61-39 43 12 55-41 49 13" stroke="#7DE5D4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m31 319 53-16 48 7 54-30 45 10 61-39 43 12 55-41 49 13v49H31z" fill="#75E5D2" fill-opacity=".08"/>
+    <circle cx="439" cy="225" r="6" fill="#A5F2E3"/>
+  </g>
+  <path d="M0 975c230-90 414-59 629-15 230 47 368 20 549-39 198-65 418-73 622 2v177H0V975Z" fill="#061D2D" fill-opacity=".37"/>
+</svg>

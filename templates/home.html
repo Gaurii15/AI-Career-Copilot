@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}AI Career Copilot · Build Your Future with AI{% endblock %}
+{% block content %}
+<div class="landing-page">
+    <section class="hero-section" aria-labelledby="hero-title">
+        <img class="hero-background" src="{{ url_for('static', filename='images/ai-career-network.svg') }}" alt="" aria-hidden="true">
+        <div class="hero-shade"></div>
+        <div class="hero-inner">
+            <div class="hero-copy" data-reveal>
+                <p class="hero-kicker"><span class="hero-kicker-dot"></span> YOUR NEXT CAREER CHAPTER</p>
+                <h1 id="hero-title">Build Your Future <span>with AI</span></h1>
+                <p class="hero-description">Analyze your resume, discover your strengths, improve your skills, and prepare confidently for your next interview — all in one place.</p>
+                <div class="hero-actions">
+                    <a class="button button-hero-primary" href="{% if session.get('user') %}{{ url_for('dashboard') }}{% else %}{{ url_for('login') }}{% endif %}">Get Started <span aria-hidden="true">↗</span></a>
+                    <a class="button button-hero-secondary" href="#features">Explore Features <span aria-hidden="true">↓</span></a>
+                </div>
+                <div class="hero-proof"><span aria-hidden="true">✦</span> One clear workspace for every next step</div>
+            </div>
+            <div class="hero-art-caption" aria-hidden="true"><span class="hero-orbit"></span><span>Skills · Growth · Opportunity</span></div>
+        </div>
+        <a class="hero-scroll-cue" href="#features"><span>Scroll to explore</span><i aria-hidden="true"></i></a>
+    </section>
+
+    <section class="features-section landing-section" id="features" aria-labelledby="features-title">
+        <div class="section-intro" data-reveal>
+            <p class="eyebrow">A SMARTER CAREER WORKSPACE</p>
+            <h2 id="features-title">Everything you need to move forward</h2>
+            <p>Bring your resume, role goals, and interview practice together in one thoughtful workflow.</p>
+        </div>
+        <div class="feature-grid">
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">⌕</span><h3>AI Resume Analysis</h3><p>Review your resume skills against a target role and get clear, actionable recommendations.</p></article>
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">↗</span><h3>Resume Improvement Guide</h3><p>See relevant skill gaps, improvement areas, and role-aware guidance to shape your next draft.</p></article>
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">◉</span><h3>AI Mock Interview</h3><p>Practice technical, HR, and role-specific questions one step at a time.</p></article>
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">✓</span><h3>Smart Answer Evaluation</h3><p>Get practice scores, strengths, improvements, and a clearer answer structure.</p></article>
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">▤</span><h3>Analysis History</h3><p>Return to saved resume analyses and review each report independently.</p></article>
+            <article class="feature-card" data-reveal><span class="feature-icon" aria-hidden="true">◷</span><h3>Interview Progress</h3><p>Continue saved practice sessions and revisit completed feedback when you need it.</p></article>
+        </div>
+    </section>
+
+    <section class="how-section landing-section" aria-labelledby="how-title">
+        <div class="section-intro" data-reveal><p class="eyebrow">A SIMPLE PROCESS</p><h2 id="how-title">From preparation to practice</h2><p>Start with what you have, then build momentum one useful step at a time.</p></div>
+        <div class="steps-grid">
+            <article class="step-card" data-reveal><span class="step-number">01</span><div><h3>Upload your resume</h3><p>Share your experience and choose a target role or job description.</p></div></article>
+            <article class="step-card" data-reveal><span class="step-number">02</span><div><h3>Analyze and prepare</h3><p>Review skill matches, resume guidance, and practical areas to develop.</p></div></article>
+            <article class="step-card" data-reveal><span class="step-number">03</span><div><h3>Practice and improve</h3><p>Try a mock interview, save your progress, and learn from the feedback.</p></div></article>
+        </div>
+    </section>
+
+    <section class="landing-cta" data-reveal>
+        <div><p class="eyebrow">YOUR NEXT STEP STARTS HERE</p><h2>Your Next Opportunity Starts Here</h2><p>Build a clearer picture of your strengths and prepare for the conversations ahead.</p></div>
+        <a class="button button-hero-primary" href="{% if session.get('user') %}{{ url_for('dashboard') }}{% else %}{{ url_for('login') }}{% endif %}">Get Started <span aria-hidden="true">↗</span></a>
+    </section>
+</div>
+{% endblock %}

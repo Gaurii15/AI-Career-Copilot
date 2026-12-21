@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview · AI Career Copilot{% endblock %}
+{% macro render_score_breakdown(evaluation) %}
+    {% set scan = namespace(entries=[], invalid=false, weight_total=0) %}
+    {% if evaluation is mapping %}
+        {% set breakdown = evaluation.get('score_breakdown') %}
+        {% if breakdown is sequence and breakdown is not string and breakdown is not mapping %}
+            {% for criterion in breakdown %}
+                {% if criterion is mapping
+                    and criterion.get('name') is string and criterion.get('name')|trim
+                    and ((criterion.get('applicable', true) is sameas true
+                          and criterion.get('score') is number and criterion.get('score') is not boolean
+                          and 0 <= criterion.get('score') <= 100)
+                         or (criterion.get('applicable') is sameas false and criterion.get('score') is none))
+                    and criterion.get('weight') is number and criterion.get('weight') is not boolean
+                    and 0 < criterion.get('weight') <= 100
+                    and criterion.get('reason') is string and criterion.get('reason')|trim %}
+                    {% set scan.entries = scan.entries + [criterion] %}
+                    {% set scan.weight_total = scan.weight_total + criterion.get('weight') %}
+                {% else %}
+                    {% set scan.invalid = true %}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endif %}
+    {% if scan.entries and not scan.invalid and scan.weight_total == 100 %}
+    <section class="score-breakdown" aria-label="Criterion score breakdown">
+        <div class="score-breakdown-heading"><h3>Score breakdown</h3><span>{% if evaluation.get('applicable_weight_total') is number and evaluation.get('applicable_weight_total') < 100 %}Overall score normalized across {{ evaluation.get('applicable_weight_total') }}% applicable weight; N/A criteria are excluded.{% else %}Each criterion score is separate from its weight.{% endif %}</span></div>
+        <div class="score-breakdown-grid">
+            {% for criterion in scan.entries %}
+                <article class="criterion-card">
+                    <div class="criterion-card-heading">
+                        <h4>{{ criterion.get('name') }}</h4>
+                        {% if criterion.get('applicable', true) %}
+                            {% set criterion_score = criterion.get('score')|round|int %}
+                            <strong>{{ criterion_score }}/100</strong>
+                        {% else %}
+                            <strong>Not applicable</strong>
+                        {% endif %}
+                    </div>
+                    <span class="criterion-weight">Weight: {{ criterion.get('weight')|round|int }}%{% if not criterion.get('applicable', true) %} · excluded from overall score{% endif %}</span>
+                    {% if criterion.get('applicable', true) %}
+                        <div class="criterion-meter" role="progressbar" aria-label="{{ criterion.get('name') }} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ criterion_score }}">
+                            <span style="width: {{ criterion_score }}%;"></span>
+                        </div>
+                    {% endif %}
+                    <p class="criterion-reason"><strong>Explanation:</strong> {{ criterion.get('reason') }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+{% endmacro %}
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">PRACTICE WORKSPACE</p>
+        <h1>Mock Interview</h1>
+        <p class="page-subtitle">Practice one question at a time with role-aware feedback.</p>
+    </div>
+    <div class="heading-actions"><a class="button button-primary" href="/mock-interview?new=1">Start New Interview</a><a class="button button-secondary" href="/mock-interviews">View Interview History</a><a class="button button-secondary" href="/dashboard">Dashboard</a></div>
+</section>
+
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+{% if summary %}
+<section class="panel mock-interview-panel mock-summary-panel">
+    <h2>Practice summary</h2>
+    <p>Feedback may be AI-generated or handled locally for blank or placeholder answers · 0–100 practice scale · not an official hiring assessment.</p>
+    <div class="summary-grid practice-summary-grid">
+        <article class="summary-card"><strong class="practice-summary-score">{{ summary.average_score }}<span>/100</span></strong><span>Average practice score</span></article>
+        <article class="summary-card"><strong class="practice-summary-score">{{ summary.question_count }}</strong><span>Questions evaluated</span></article>
+    </div>
+    <div class="interview-review-grid summary-feedback-grid">
+        <section><h3>Strengths</h3><ul class="coach-points">{% for item in summary.strengths %}<li>{{ item }}</li>{% else %}<li>Answer more questions to reveal strengths.</li>{% endfor %}</ul></section>
+        <section><h3>Improvement areas</h3><ul class="coach-points">{% for item in summary.improvement_areas %}<li>{{ item }}</li>{% else %}<li>No specific improvement areas were identified.</li>{% endfor %}</ul></section>
+    </div>
+    <section class="revision-topics"><h3>Recommended revision topics</h3><ul class="coach-points">{% for item in summary.revision_topics %}<li>{{ item }}</li>{% else %}<li>Review the job description and your role fundamentals.</li>{% endfor %}</ul></section>
+    <section class="question-wise-results" aria-labelledby="question-results-title">
+        <h3 id="question-results-title">Question-by-question feedback</h3>
+        <p class="field-hint">Open a question to review your answer and complete saved feedback.</p>
+        {% for item in state.history %}
+            {% if item.evaluation %}
+            <details class="question-review">
+                <summary><span>Question {{ loop.index }} · {{ item.question }}</span><strong class="question-review-score">{{ item.evaluation.score }}/100</strong></summary>
+                <div class="question-review-content">
+                    <p><strong>Your answer</strong><br>{{ item.answer }}</p>
+                    <p><strong>Evaluation</strong><br>{{ item.evaluation.get('correctness', '') }}</p>
+                    {{ render_score_breakdown(item.evaluation) }}
+                    <div class="question-review-columns">
+                        <div><strong>Strengths</strong><ul>{% for point in item.evaluation.get('strengths', item.evaluation.get('good', [])) %}<li>{{ point }}</li>{% endfor %}</ul></div>
+                        <div><strong>Areas to improve</strong><ul>{% for point in item.evaluation.get('improvements', item.evaluation.get('missing', [])) %}<li>{{ point }}</li>{% endfor %}</ul></div>
+                    </div>
+                    <p><strong>Suggested answer</strong><br>{{ item.evaluation.get('ideal_answer', item.evaluation.get('sample_answer', '')) }}</p>
+                    <p><strong>Actionable feedback</strong><br>{{ item.evaluation.get('feedback', item.evaluation.get('tip', '')) }}</p>
+                </div>
+            </details>
+            {% endif %}
+        {% endfor %}
+        {% if state.evaluation %}
+        <details class="question-review">
+            <summary><span>Question {{ state.current_index + 1 }} · {{ state.questions[state.current_index] }}</span><strong class="question-review-score">{{ state.evaluation.score }}/100</strong></summary>
+            <div class="question-review-content">
+                <p><strong>Your answer</strong><br>{{ state.answer }}</p>
+                <p><strong>Evaluation</strong><br>{{ state.evaluation.get('correctness', '') }}</p>
+                {{ render_score_breakdown(state.evaluation) }}
+                <div class="question-review-columns">
+                    <div><strong>Strengths</strong><ul>{% for point in state.evaluation.get('strengths', state.evaluation.get('good', [])) %}<li>{{ point }}</li>{% endfor %}</ul></div>
+                    <div><strong>Areas to improve</strong><ul>{% for point in state.evaluation.get('improvements', state.evaluation.get('missing', [])) %}<li>{{ point }}</li>{% endfor %}</ul></div>
+                </div>
+                <p><strong>Suggested answer</strong><br>{{ state.evaluation.get('ideal_answer', state.evaluation.get('sample_answer', '')) }}</p>
+                <p><strong>Actionable feedback</strong><br>{{ state.evaluation.get('feedback', state.evaluation.get('tip', '')) }}</p>
+            </div>
+        </details>
+        {% endif %}
+    </section>
+    <a class="button button-primary" href="/mock-interview?new=1">Start another practice session</a>
+</section>
+{% elif state %}
+{% set question_meta = state.question_metadata[state.current_index] if state.question_metadata and state.current_index < state.question_metadata|length else none %}
+<section class="panel mock-interview-panel">
+    <div class="mock-progress"><p class="eyebrow">{{ state.interview_type|capitalize }} PRACTICE</p><strong>Question {{ state.current_index + 1 }} of 10</strong></div>
+    <p class="practice-disclaimer">Feedback may be AI-generated or handled locally for blank or placeholder answers · 0–100 practice scale · not an official hiring assessment.</p>
+    {% if question_meta %}
+    <div class="question-meta" aria-label="Question details">
+        {% if question_meta.category %}<span><strong>Category</strong> {{ question_meta.category }}</span>{% endif %}
+        {% if question_meta.difficulty %}<span><strong>Difficulty</strong> {{ question_meta.difficulty }}</span>{% endif %}
+        {% if question_meta.expected_topics %}<span><strong>Focus</strong> {{ question_meta.expected_topics|join(', ') }}</span>{% endif %}
+    </div>
+    {% if question_meta.resume_evidence %}<p class="question-evidence"><strong>Resume reference:</strong> “{{ question_meta.resume_evidence }}”</p>{% endif %}
+    {% endif %}
+    {% if question_meta and question_meta.source == 'deterministic_fallback' %}
+    <div class="notice notice-info" role="status"><p>{% if question_meta.fallback_reason == 'invalid_response' %}Groq did not return a valid question after one correction attempt.{% elif question_meta.fallback_reason == 'timeout' %}Groq timed out while generating this question.{% elif question_meta.fallback_reason == 'rate_limit' %}Groq rate limited question generation.{% elif question_meta.fallback_reason == 'refusal' %}Groq declined to generate this question.{% else %}Groq was unavailable for question generation.{% endif %} This deterministic practice question is based on the supplied role or resume details.</p></div>
+    {% endif %}
+    <article class="mock-question"><h2>{{ state.questions[state.current_index] }}</h2></article>
+    {% if question_error %}<div class="notice notice-error" role="alert"><p>{{ question_error }}</p></div>{% endif %}
+
+    {% if not state.evaluation %}
+    <form method="post" action="{{ url_for('mock_interview_answer', interview_id=request.view_args.interview_id) }}" class="analysis-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="answer">Your answer</label>
+        <textarea id="answer" name="answer" rows="7" maxlength="5000">{{ state.answer }}</textarea>
+        <div class="form-actions"><button class="button button-primary" type="submit" data-loading-button data-progress-text="Your answer is saved before AI evaluation; keep this page open.">{% if state.last_error %}Retry AI evaluation{% else %}Submit answer{% endif %}</button></div>
+    </form>
+    {% else %}
+    <section class="mock-feedback" aria-label="Answer evaluation">
+        <div class="practice-score">{{ state.evaluation.score }}<span>/100</span></div>
+        <p class="evaluation-correctness">{{ state.evaluation.correctness }}</p>
+        {{ render_score_breakdown(state.evaluation) }}
+        <div class="interview-review-grid">
+            <section><h3>Strengths</h3><ul class="coach-points">{% for item in state.evaluation.strengths %}<li>{{ item }}</li>{% endfor %}</ul></section>
+            <section><h3>Areas to improve</h3><ul class="coach-points">{% for item in state.evaluation.improvements %}<li>{{ item }}</li>{% endfor %}</ul></section>
+        </div>
+        <section class="candidate-answer"><h3>Your submitted answer</h3><p>{{ state.answer }}</p></section>
+        <section class="sample-answer">
+            <h3>{% if state.evaluation.sample_answer_source == 'personalize_outline' %}Answer structure to personalize{% else %}Suggested answer · verify details before using{% endif %}</h3>
+            <div class="sample-answer-copy">{{ state.evaluation.ideal_answer }}</div>
+            {% if state.evaluation.sample_answer_source == 'personalize_outline' %}<p class="field-hint">Add only responsibilities, tools, and results that match your own experience.</p>{% endif %}
+            <p><strong>Feedback:</strong> {{ state.evaluation.feedback }}</p>
+        </section>
+    </section>
+    <div class="form-actions">
+        <form method="post" action="{{ url_for('mock_interview_next', interview_id=request.view_args.interview_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button button-primary" type="submit" data-loading-button>{% if state.questions|length >= 10 %}Finish and view summary{% else %}Next question{% endif %}</button>
+        </form>
+        <form method="post" action="{{ url_for('mock_interview_finish', interview_id=request.view_args.interview_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button button-secondary" type="submit">Finish session</button>
+        </form>
+    </div>
+    {% endif %}
+    {% if not state.evaluation %}<form method="post" action="{{ url_for('mock_interview_finish', interview_id=request.view_args.interview_id) }}" class="finish-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-secondary" type="submit">Finish session</button></form>{% endif %}
+</section>
+{% else %}
+<section class="panel mock-interview-panel" id="start-new-interview">
+    <h2>Set up your practice session</h2>
+    <p>Resume text and target job details from your latest saved analysis are prefilled when available.</p>
+    <div class="form-actions session-start-actions"><a class="button button-secondary" href="{% if saved_sessions %}#saved-interviews{% else %}/mock-interviews{% endif %}">Continue a Saved Interview</a><a class="button button-secondary" href="/mock-interviews">View Interview History</a></div>
+    {% if saved_sessions %}<section class="saved-session-shortlist" id="saved-interviews"><h3>Continue a Saved Interview</h3>{% for interview in saved_sessions[:3] %}<article class="saved-session-row"><div><strong>{{ interview.role }}</strong><span>{% if interview.finished %}Completed{% else %}In progress{% endif %} · {{ interview.answered_count }} answers saved</span></div><a class="text-link" href="{{ url_for('mock_interview_session', interview_id=interview.id) }}">{% if interview.finished %}View results{% else %}Continue interview{% endif %}</a></article>{% endfor %}</section>{% endif %}
+    <form id="new-interview-form" method="post" action="{{ url_for('mock_interview_setup') }}" class="analysis-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="interview-type">Interview type</label>
+        <select id="interview-type" name="interview_type"><option value="technical">Technical</option><option value="hr">HR / Behavioral</option><option value="mixed" selected>Mixed</option></select>
+        <label for="role">Target job role</label>
+        <input id="role" name="role" maxlength="160" required value="{{ role|default('') }}" placeholder="e.g. Data Analyst">
+        <label for="job-description">Job description (optional)</label>
+        <textarea id="job-description" name="job_description" rows="5" maxlength="6000" placeholder="Paste role responsibilities and requirements">{{ job_description|default('') }}</textarea>
+        <label for="resume-text">Resume text (optional)</label>
+        <textarea id="resume-text" name="resume_text" rows="6" maxlength="9000" placeholder="Resume text from your latest analysis appears here when available">{{ resume_text|default('') }}</textarea>
+        <p class="field-hint">Answers and feedback are saved with this account's practice session so failed evaluations can be retried.</p>
+        <div class="form-actions"><button class="button button-primary" type="submit" data-loading-button>Start interview</button></div>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

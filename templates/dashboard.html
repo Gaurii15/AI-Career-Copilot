@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · AI Career Copilot{% endblock %}
+
+{% block content %}
+<section class="page-heading dashboard-heading">
+    <div>
+        <p class="eyebrow">YOUR CAREER WORKSPACE</p>
+        <h1>Welcome back, {{ user.split('@')[0] }}</h1>
+        <p class="page-subtitle">Turn your experience into a clear next step.</p>
+    </div>
+    <div class="heading-actions"><a class="button button-primary heading-action" href="/mock-interview">Mock interview <span aria-hidden="true">↗</span></a><a class="button button-secondary heading-action" href="/history">View analysis history <span aria-hidden="true">↗</span></a></div>
+</section>
+
+<section class="summary-grid" aria-label="Career workspace summary">
+    <article class="summary-card"><span class="summary-icon indigo-icon" aria-hidden="true">✦</span><div><p class="summary-label">Saved analyses</p><p class="summary-value">{{ total_reports }}</p></div></article>
+    <article class="summary-card"><span class="summary-icon mint-icon" aria-hidden="true">✓</span><div><p class="summary-label">Latest skill match</p><p class="summary-value">{% if recent_reports and recent_reports[0].result.get('ats_score') is not none %}{{ recent_reports[0].result.ats_score }}%{% else %}<span class="muted-value">—</span>{% endif %}</p></div></article>
+    <article class="summary-card"><span class="summary-icon amber-icon" aria-hidden="true">↗</span><div><p class="summary-label">Next step</p><p class="summary-note">Compare your resume to a role</p></div></article>
+</section>
+
+<section class="workspace-grid">
+    <div class="primary-column">
+        <section class="panel analysis-panel" aria-labelledby="analysis-title">
+            <div class="panel-heading">
+                <div class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8m-8 4h6"/></svg></div>
+                <div><p class="eyebrow">RULE-BASED + OPTIONAL AI</p><h2 id="analysis-title">Analyze your resume</h2><p class="panel-description">Match your experience to a target job and get practical guidance.</p></div>
+            </div>
+            <form id="analysis-form" method="POST" enctype="multipart/form-data" class="analysis-form">
+                <input type="hidden" name="analysis_token" value="{{ analysis_token }}">
+                <div class="field-group mode-field">
+                    <label for="analysis-mode">Analysis mode</label>
+                    <select id="analysis-mode" name="analysis_mode">
+                        <option value="groq"{% if analysis_mode == 'groq' %} selected{% endif %}>Groq · deterministic analysis + AI career coaching</option>
+                        <option value="ollama"{% if analysis_mode == 'ollama' %} selected{% endif %}>Ollama (local) · deterministic analysis + local AI coaching</option>
+                        <option value="local_only"{% if analysis_mode == 'local_only' %} selected{% endif %}>Rule-based only · skip AI</option>
+                    </select>
+                    <p class="field-hint">Choose Groq for cloud AI coaching, Ollama for local AI, or rule-based only. Skill matching is deterministic in every mode.</p>
+                </div>
+                <div class="field-group">
+                    <label for="resume">Resume</label>
+                    <textarea id="resume" name="resume" rows="8" placeholder="Paste your resume text here…">{{ resume_value }}</textarea>
+                    <div class="field-footnote"><span>Or upload a file</span><span>PDF or DOCX</span></div>
+                    <input class="file-input" type="file" name="file" accept=".pdf,.docx" aria-label="Upload resume PDF or DOCX">
+                </div>
+                <div class="field-group">
+                    <label for="role">Target job description</label>
+                    <textarea id="role" name="role" rows="4" placeholder="Paste the job description or describe your target role…" required>{{ role_value }}</textarea>
+                    <p class="field-hint">Include the responsibilities and skills that matter for this role.</p>
+                </div>
+                <div class="form-actions"><button id="analyze-button" class="button button-primary" type="submit"><span aria-hidden="true">✦</span> Analyze resume</button><span class="privacy-note"><span aria-hidden="true">⌂</span> {% if analysis_mode == 'local_only' %}Deterministic analysis runs locally{% else %}Deterministic skill match + {{ analysis_mode|capitalize }} coaching{% endif %}</span></div>
+                <div id="analysis-loading" class="loading-panel" role="status" aria-live="polite" hidden>
+                    <span class="loading-spinner" aria-hidden="true"></span>
+                    <span><strong>Analysis in progress</strong><span id="loading-detail" class="loading-detail">Deterministic skill matching, followed by {{ analysis_mode|capitalize }} coaching. · <span id="elapsed-time">0s</span> elapsed</span></span>
+                </div>
+            </form>
+        </section>
+
+        {% if error %}
+        <section class="notice notice-error" role="alert"><div><strong>We couldn’t complete the analysis</strong><p>{{ error }}</p></div><button class="button button-secondary retry-button" id="retry-analysis" data-retry-analysis type="button">Try again</button></section>
+        {% endif %}
+
+        {% if result %}
+        {% set prep = result.get('interview_prep', {}) %}
+        {% set report_has_coach_gaps = not result.get('resume_improvements') or not prep.get('guide') or not prep.get('technical_questions') or not prep.get('hr_questions') or not result.get('role_specific_questions') %}
+        <section class="panel results-panel" aria-labelledby="results-title" data-report-id="{{ result_report_id or '' }}" data-enhancement-state="{{ result.get('enhancement_state', '') }}">
+            <div class="results-heading"><div><p class="eyebrow">YOUR ROLE MATCH</p><h2 id="results-title">Analysis results</h2><p class="panel-description">A skill-coverage estimate based on the skills identified in your resume.</p></div><a class="text-link report-back-link" href="/history">← Back to Analysis History</a></div>
+            <div class="analysis-source {% if result.analysis_source == 'hybrid' %}source-hybrid{% else %}source-local{% endif %}" role="status" aria-live="polite">
+                <strong>Rule-based skill comparison</strong>
+                <p>Matched skills, missing skills, and the coverage estimate come from recognized text matches.</p>
+                <p class="coach-label">AI career-coach status</p>
+                <p id="enhancement-status-text">{% if result.get('enhancement_state') == 'pending' %}<span class="loading-spinner inline-spinner" aria-hidden="true"></span> {% endif %}{{ result.ai_status }}</p>
+                {% if result.personalized_explanation %}<p class="personalized-explanation">{{ result.personalized_explanation }}</p>{% endif %}
+                {% if result_report_id and result.get('enhancement_state') != 'pending' and result.get('analysis_mode') != 'local_only' and (result.get('enhancement_state') in ['failed', 'partial'] or report_has_coach_gaps) %}
+                <form method="post" action="{{ url_for('retry_report_enhancement', report_id=result_report_id) }}" class="retry-enhancement-form">
+                    <input type="hidden" name="csrf_token" value="{{ analysis_csrf }}">
+                    <button class="button button-secondary" type="submit" data-loading-button>Retry AI enhancements</button>
+                </form>
+                {% endif %}
+            </div>
+            <p class="score-explanation">{{ result.score_explanation }}</p>
+            <div class="result-overview">
+                <div class="score-card">
+                    {% if result.ats_score is not none %}<div class="score-ring" style="--score: {{ result.ats_score }}%"><div><strong>{{ result.ats_score }}%</strong><span>skill coverage</span></div></div>{% else %}<div class="score-ring score-ring-empty"><div><strong>—</strong><span>not available</span></div></div>{% endif %}
+                    <div><h3>Recognized-skill coverage</h3><p>{{ result.matched_skills|length }} of {{ result.get('recognized_skill_count', result.matched_skills|length + result.missing_skills|length) }} recognized job skills were found in the resume. This is not an ATS vendor score.</p></div>
+                </div>
+                <div class="result-counts"><div class="count-tile"><span class="count-dot dot-match"></span><span><strong>{{ result.matched_skills|length }}</strong><small>Matched skills</small></span></div><div class="count-tile"><span class="count-dot dot-gap"></span><span><strong>{{ result.missing_skills|length }}</strong><small>Skills to develop</small></span></div></div>
+            </div>
+            <div class="result-sections">
+                <section class="result-section"><h3><span class="section-mark mark-match">✓</span> Matched skills</h3>{% if result.matched_skills %}<ul class="tag-list">{% for skill in result.matched_skills %}<li>{{ skill }}</li>{% endfor %}</ul>{% else %}<p class="empty-inline">No matched skills were identified.</p>{% endif %}</section>
+                <section class="result-section"><h3><span class="section-mark mark-gap">↗</span> Missing skills</h3>{% if result.missing_skills %}<ul class="tag-list gap-tags">{% for skill in result.missing_skills %}<li>{{ skill }}</li>{% endfor %}</ul>{% else %}<p class="empty-inline">No missing skills were identified.</p>{% endif %}</section>
+                <section class="result-section"><h3><span class="section-mark mark-action">✦</span> Recommendations</h3><p class="field-hint">{% if result.analysis_source == 'hybrid' %}AI-prioritized suggestions plus rule-based guidance.{% else %}Rule-based guidance; no AI-generated recommendations are included.{% endif %}</p>{% if result.recommendations %}<ol class="recommendation-list">{% for recommendation in result.recommendations %}<li>{{ recommendation }}</li>{% endfor %}</ol>{% else %}<p class="empty-inline">No recommendations were returned.</p>{% endif %}</section>
+                {% set prep = result.get('interview_prep', {}) %}
+                {% if not prep.get('technical_questions') and not prep.get('hr_questions') and result.interview_questions %}<section class="result-section"><h3><span class="section-mark mark-question">?</span> Interview questions</h3><ol class="recommendation-list question-list">{% for question in result.interview_questions %}<li>{{ question }}</li>{% endfor %}</ol></section>{% endif %}
+            </div>
+            <div class="coach-sections">
+                {% set resume_improvements = result.get('resume_improvements', []) %}
+                <section class="result-section coach-section">
+                    <h3>Resume improvement assistant</h3>
+                    <p class="field-hint">AI suggestions are drafts. Verify every detail before adding it to your resume.</p>
+                    {% if resume_improvements %}
+                    <ol class="coach-list">{% for item in resume_improvements %}<li><strong>{{ item.priority }}</strong><p>{{ item.improvement }}</p>{% if item.evidence_quote %}<blockquote><span class="coach-label">Resume evidence</span>{{ item.evidence_quote }}</blockquote>{% endif %}{% if item.suggested_bullet %}<div class="suggested-wording"><span class="coach-label">Suggested wording · review for accuracy</span><p>{{ item.suggested_bullet }}</p></div>{% endif %}</li>{% endfor %}</ol>
+                    {% else %}<p class="empty-inline">Resume-specific suggestions are unavailable for this result. The rule-based recommendations above remain available.</p>{% endif %}
+                </section>
+                <section class="result-section coach-section">
+                    <h3>Interview preparation guide</h3>
+                    {% set guide = prep.get('guide', {}) %}
+                    {% if guide %}<p>{{ guide.get('role_preparation') }}</p><h4 class="coach-subheading">Topics to revise</h4><ul class="coach-points">{% for topic in guide.get('topics_to_revise', []) %}<li>{{ topic }}</li>{% endfor %}</ul><h4 class="coach-subheading">Preparation priorities</h4><ol class="coach-points">{% for priority in guide.get('preparation_priorities', []) %}<li>{{ priority }}</li>{% endfor %}</ol>{% else %}<p class="empty-inline">No AI-generated preparation guide is saved for this report. Deterministic skill coverage and the learning roadmap remain available.</p>{% endif %}
+                </section>
+                <section class="result-section coach-section"><h3>Technical interview questions</h3>{% if prep.get('technical_questions') %}{% for item in prep.get('technical_questions', []) %}<article class="coach-question"><h5>{{ loop.index }}. {{ item.question }}</h5><p><span class="coach-label">Sample answer</span>{{ item.sample_answer }}</p><p><span class="coach-label">What it evaluates</span>{{ item.evaluates }}</p></article>{% endfor %}{% else %}<p class="empty-inline">No AI-generated technical questions are saved for this report. Use “Retry AI enhancements” above when available.</p>{% endif %}</section>
+                <section class="result-section coach-section"><h3>HR interview questions</h3>{% if prep.get('hr_questions') %}{% for item in prep.get('hr_questions', []) %}<article class="coach-question"><h5>{{ loop.index }}. {{ item.question }}</h5><p><span class="coach-label">Sample answer framework · personalize truthfully</span>{{ item.sample_answer }}</p><p><span class="coach-label">What it evaluates</span>{{ item.evaluates }}</p></article>{% endfor %}{% else %}<p class="empty-inline">No AI-generated HR questions are saved for this report. Use “Retry AI enhancements” above when available.</p>{% endif %}</section>
+                {% set role_questions = result.get('role_specific_questions', []) %}
+                <section class="result-section coach-section"><h3>Expected role-specific questions</h3>{% if role_questions %}{% for item in role_questions %}<article class="coach-question"><h5>{{ loop.index }}. {{ item.question }}</h5><p><span class="coach-label">Suggested answer points</span></p><ul class="coach-points">{% for point in item.answer_points %}<li>{{ point }}</li>{% endfor %}</ul></article>{% endfor %}{% else %}<p class="empty-inline">No AI-generated role-specific questions are saved for this report. Use “Retry AI enhancements” above when available.</p>{% endif %}</section>
+                {% set project_questions = result.get('resume_project_questions', []) %}
+                <section class="result-section coach-section"><h3>Resume and project questions</h3>{% if project_questions %}{% for item in project_questions %}<article class="coach-question"><h5>{{ loop.index }}. {{ item.question }}</h5><p><span class="coach-label">Sample answer framework · based on resume context</span>{{ item.sample_answer }}</p><p><span class="coach-label">What it evaluates</span>{{ item.evaluates }}</p></article>{% endfor %}{% elif result.get('resume_project_questions_status') == 'no_supported_details' %}<p class="empty-inline">The AI request completed but did not identify resume-supported project, work, or achievement details for follow-up questions.</p>{% elif result.get('resume_project_questions_status') == 'not_requested' %}<p class="empty-inline">Project and experience questions require optional AI coaching; rule-based-only mode does not generate them.</p>{% elif result.get('resume_project_questions_status') == 'pending' %}<p class="empty-inline">Resume/project questions are being generated from the supplied resume.</p>{% else %}<p class="empty-inline">No resume-supported project questions are saved for this report. Other sections and rule-based results remain available.</p>{% endif %}</section>
+                <section class="result-section coach-section">
+                    <h3>Missing-skills learning roadmap</h3>
+                    {% set learning_roadmap = result.get('learning_roadmap', []) %}
+                    {% if learning_roadmap %}
+                    <div class="roadmap-list">{% for item in learning_roadmap %}<article class="roadmap-item"><h4>{{ item.skill }} <span>{{ item.priority }}</span></h4><ol>{% for step in item.learning_sequence %}<li>{{ step }}</li>{% endfor %}</ol><p><span class="coach-label">Mini-project</span>{{ item.mini_project }}</p><ul>{% for activity in item.practice_activities %}<li>{{ activity }}</li>{% endfor %}</ul></article>{% endfor %}</div>
+                    {% else %}<p class="empty-inline">{% if result.missing_skills %}The rule-based roadmap is unavailable, but the missing-skill list above remains available.{% else %}No recognized missing skills were identified for a roadmap.{% endif %}</p>{% endif %}
+                    <p class="field-hint">{{ result.get('learning_roadmap_note', 'Rule-based starter steps; no external courses or resources have been verified.') }}</p>
+                </section>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <aside class="side-column" aria-label="Recent activity">
+        <section class="panel recent-panel">
+            <div class="section-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Recent analyses</h2></div><a class="icon-link" href="/history" aria-label="View all analysis history">↗</a></div>
+            {% if recent_reports %}
+            <ul class="recent-list">{% for report in recent_reports %}<li><a class="recent-item" href="{{ url_for('dashboard', report_id=report.id) }}"><span class="recent-file-icon" aria-hidden="true">▤</span><div class="recent-copy"><strong>{{ report.title }}</strong><span>{{ report.role }} · {% if report.result.get('ats_score') is not none %}{{ report.result.ats_score }}% skill coverage{% else %}Analysis saved{% endif %}</span></div><span class="recent-arrow" aria-hidden="true">›</span></a></li>{% endfor %}</ul>
+            <a class="button button-quiet full-width" href="/history">Browse all analyses</a>
+            {% else %}
+            <div class="empty-state"><span class="empty-illustration" aria-hidden="true">▤</span><h3>Your history starts here</h3><p>Once you analyze a resume, your saved results will appear here.</p></div>
+            {% endif %}
+        </section>
+        <section class="tip-card"><span class="tip-sparkle" aria-hidden="true">✦</span><p class="eyebrow">A GOOD START</p><h3>Use the full job description</h3><p>Specific responsibilities and required skills help create a more useful comparison.</p></section>
+    </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const form = document.getElementById('analysis-form');
+    const button = document.getElementById('analyze-button');
+    const loading = document.getElementById('analysis-loading');
+    const elapsed = document.getElementById('elapsed-time');
+    const mode = document.getElementById('analysis-mode');
+    const loadingDetail = document.getElementById('loading-detail');
+    const retryButtons = document.querySelectorAll('[data-retry-analysis]');
+    if (form && button && loading) {
+        form.addEventListener('submit', (event) => {
+            if (!form.reportValidity()) {
+                event.preventDefault();
+                return;
+            }
+            button.disabled = true;
+            button.setAttribute('aria-disabled', 'true');
+            retryButtons.forEach((retryButton) => { retryButton.disabled = true; });
+            button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Analyzing…';
+            loading.hidden = false;
+            form.setAttribute('aria-busy', 'true');
+            if (loadingDetail) {
+                loadingDetail.firstChild.nodeValue = mode && mode.value === 'local_only'
+                    ? 'Running deterministic analysis without contacting an AI provider. · '
+                    : `Comparing skills, then requesting concise ${mode ? mode.value : 'AI'} coaching. · `;
+            }
+            const started = Date.now();
+            window.setInterval(() => {
+                if (elapsed) elapsed.textContent = `${Math.floor((Date.now() - started) / 1000)}s`;
+            }, 1000);
+        });
+    }
+    if (form) {
+        retryButtons.forEach((retry) => retry.addEventListener('click', () => {
+            const resume = document.getElementById('resume');
+            const file = form.querySelector('input[type="file"]');
+            const role = document.getElementById('role');
+            if (((resume && resume.value.trim()) || (file && file.files.length)) && role && role.value.trim()) {
+                if (mode) mode.value = 'hybrid';
+                form.requestSubmit();
+            } else if (resume) {
+                resume.focus();
+                resume.scrollIntoView({behavior: 'smooth', block: 'center'});
+            }
+        }));
+    }
+    const resultPanel = document.querySelector('[data-report-id][data-enhancement-state="pending"]');
+    const reportId = resultPanel && resultPanel.dataset.reportId;
+    if (reportId) {
+        const statusText = resultPanel.querySelector('#enhancement-status-text');
+        const pollStarted = Date.now();
+        let consecutiveFailures = 0;
+        const poll = async () => {
+            try {
+                const response = await fetch(`/reports/${encodeURIComponent(reportId)}/enhancement-status`, {
+                    headers: {'Accept': 'application/json'}, credentials: 'same-origin'
+                });
+                if (!response.ok) throw new Error('status unavailable');
+                const payload = await response.json();
+                consecutiveFailures = 0;
+                if (payload.state !== 'pending') {
+                    window.location.replace(`/dashboard?report_id=${encodeURIComponent(reportId)}`);
+                    return;
+                }
+            } catch (_) {
+                consecutiveFailures += 1;
+            }
+            if (Date.now() - pollStarted >= 100000 || consecutiveFailures >= 6) {
+                if (statusText) statusText.textContent = 'AI status could not be confirmed. Your deterministic report is saved; refresh later to check for enhancements.';
+                return;
+            }
+            window.setTimeout(poll, 1200);
+        };
+        window.setTimeout(poll, 1200);
+    }
+})();
+</script>
+{% endblock %}
