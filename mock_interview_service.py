@@ -726,7 +726,7 @@ def evaluate_answer(role, job_description, resume_text, question, answer, questi
              "when unsure), and relevant resume_evidence as "
             "{quote, relevance_reason} objects. For ideal_answer_parts, return exact source_quote matching text for answer_fact/resume_fact; "
             "guidance must be generic advice, and placeholder text must be bracketed. Return JSON only. Context JSON: " + context,
-            EVALUATION_SCHEMA, 1100, (role, job_description, resume_text, question, answer), True,
+            EVALUATION_SCHEMA, 2000, (role, job_description, resume_text, question, answer), True,
             stage="answer_evaluation",
         )
         return _validate_evaluation(data, resume_text, question, category, answer)
