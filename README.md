@@ -7,7 +7,7 @@ AI Career Copilot is a full-stack web application designed to help job seekers i
 The platform provides AI-powered resume analysis, personalized improvement suggestions, mock interview practice, answer evaluation, and performance feedback — all in one place.
 
 <p align="center">
-  <a href="https://ai-career-copilot-0glh.onrender.com">
+  <a href="https://ai-career-copilot-oglh.onrender.com">
     <strong>🌐 Live Application</strong>
   </a>
   &nbsp; | &nbsp;
